@@ -1,8 +1,5 @@
-import Foundation
 import Observation
 
-/// Shared data model that demonstrates Swift's @Observable macro
-/// This model is automatically tracked by both SwiftUI and AppKit views
 @Observable
 @MainActor
 final class SharedDataModel: Sendable {
