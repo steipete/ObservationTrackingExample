@@ -1,13 +1,12 @@
 import Cocoa
-import Observation
 
-/// AppKit view controller demonstrating automatic observation tracking
-/// No KVO, no bindings - just read properties in viewWillLayout()!
 @MainActor
 final class AppKitViewController: NSViewController {
-    private var dataModel: SharedDataModel?
+    private let dataModel: SharedDataModel
+    private let colors: [(name: String, color: NSColor)] = [
+        ("Blue", .systemBlue), ("Red", .systemRed), ("Green", .systemGreen), ("Yellow", .systemYellow)
+    ]
     
-    // UI Elements
     private let messageTextField = NSTextField()
     private let counterLabel = NSTextField()
     private let decrementButton = NSButton()
@@ -18,12 +17,17 @@ final class AppKitViewController: NSViewController {
     private let slider = NSSlider()
     private let resetButton = NSButton()
     private let updateIndicator = NSTextField()
-    private var lastUpdateTime = Date()
     
-    func setDataModel(_ model: SharedDataModel) {
-        self.dataModel = model
+    init(dataModel: SharedDataModel) {
+        self.dataModel = dataModel
+        super.init(nibName: nil, bundle: nil)
+    }
         
-        // Setup actions (no bindings needed with @Observable!)
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
         messageTextField.target = self
         messageTextField.action = #selector(messageChanged(_:))
         messageTextField.delegate = self
@@ -46,29 +50,22 @@ final class AppKitViewController: NSViewController {
         slider.target = self
         slider.action = #selector(sliderChanged(_:))
         slider.isContinuous = true
-        
-        view.needsLayout = true
     }
     
     override func loadView() {
         view = NSView(frame: NSRect(x: 0, y: 0, width: 550, height: 750))
         view.wantsLayer = true
         
-        // Create main container stack
         let mainStack = NSStackView()
         mainStack.orientation = .vertical
         mainStack.spacing = 0
-        mainStack.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
         
-        // Header section
         let headerView = createHeaderSection()
         mainStack.addArrangedSubview(headerView)
         
-        // Explanation section
         let explanationView = createExplanationSection()
         mainStack.addArrangedSubview(explanationView)
         
-        // Controls section
         let controlsContainer = NSView()
         controlsContainer.wantsLayer = true
         
@@ -84,11 +81,9 @@ final class AppKitViewController: NSViewController {
         
         mainStack.addArrangedSubview(controlsContainer)
         
-        // Footer section
         let footerView = createFooterSection()
         mainStack.addArrangedSubview(footerView)
         
-        // Add main stack to view
         view.addSubview(mainStack)
         mainStack.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
@@ -98,7 +93,6 @@ final class AppKitViewController: NSViewController {
             mainStack.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
         
-        // Configure controls growth priority
         headerView.setContentHuggingPriority(.defaultHigh, for: .vertical)
         explanationView.setContentHuggingPriority(.defaultHigh, for: .vertical)
         controlsContainer.setContentHuggingPriority(.defaultLow, for: .vertical)
@@ -115,20 +109,17 @@ final class AppKitViewController: NSViewController {
         stack.spacing = 8
         stack.alignment = .centerX
         
-        // Icon
         let titleIcon = NSImageView()
         titleIcon.image = NSImage(systemSymbolName: "macwindow", accessibilityDescription: nil)
         titleIcon.contentTintColor = .systemOrange
         titleIcon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 30, weight: .regular)
         stack.addArrangedSubview(titleIcon)
         
-        // Title
         let titleLabel = NSTextField(labelWithString: "AppKit Window")
         titleLabel.font = .systemFont(ofSize: 24, weight: .bold)
         titleLabel.alignment = .center
         stack.addArrangedSubview(titleLabel)
         
-        // Subtitle
         let subtitleLabel = NSTextField(labelWithString: "This window uses traditional AppKit with automatic observation")
         subtitleLabel.font = .systemFont(ofSize: 13)
         subtitleLabel.textColor = .secondaryLabelColor
@@ -163,7 +154,6 @@ final class AppKitViewController: NSViewController {
         ⚡️ Try it: Change values in either window and watch them sync instantly!
         """
         
-        // Create a multi-line NSTextField
         let textField = NSTextField(wrappingLabelWithString: explanationText)
         textField.isEditable = false
         textField.isSelectable = false
@@ -174,7 +164,6 @@ final class AppKitViewController: NSViewController {
         textField.textColor = .labelColor
         textField.alignment = .left
         
-        // Ensure multi-line mode
         textField.usesSingleLineMode = false
         textField.cell?.wraps = true
         textField.cell?.isScrollable = false
@@ -190,8 +179,6 @@ final class AppKitViewController: NSViewController {
             container.heightAnchor.constraint(greaterThanOrEqualToConstant: 160)
         ])
         
-        // Add rounded corners to container
-        container.wantsLayer = true
         container.layer?.cornerRadius = 8
         container.layer?.masksToBounds = true
         
@@ -203,44 +190,36 @@ final class AppKitViewController: NSViewController {
         gridView.rowSpacing = 24
         gridView.columnSpacing = 20
         
-        // Message row
         let messageLabel = createLabel("📝 Message")
         setupMessageTextField()
         gridView.addRow(with: [messageLabel, messageTextField])
         
-        // Counter row
         let counterLabelTitle = createLabel("🔢 Counter")
         let counterStack = createCounterStack()
         gridView.addRow(with: [counterLabelTitle, counterStack])
         
-        // Toggle row
         let toggleLabel = createLabel("🎛️ Toggle")
-        setupEnabledCheckbox()
+        enabledCheckbox.font = .systemFont(ofSize: 13)
         gridView.addRow(with: [toggleLabel, enabledCheckbox])
         
-        // Color row
         let colorLabel = createLabel("🎨 Theme Color")
         setupColorPopup()
         gridView.addRow(with: [colorLabel, colorPopupButton])
         
-        // Slider row
         let sliderLabel = createLabel("📊 Value")
         let sliderStack = createSliderStack()
         gridView.addRow(with: [sliderLabel, sliderStack])
         
-        // Configure grid columns
         gridView.column(at: 0).xPlacement = .trailing
         gridView.column(at: 1).xPlacement = .leading
         
-        // Add reset button below grid
         let containerStack = NSStackView()
         containerStack.orientation = .vertical
-        containerStack.spacing = 30
+        containerStack.spacing = 40
         containerStack.addArrangedSubview(gridView)
         
         setupResetButton()
         containerStack.addArrangedSubview(resetButton)
-        containerStack.setCustomSpacing(40, after: gridView)
         
         return containerStack
     }
@@ -253,7 +232,6 @@ final class AppKitViewController: NSViewController {
     }
     
     private func createCounterStack() -> NSView {
-        // Setup counter controls
         setupCounterControls()
         
         let stack = NSStackView(views: [decrementButton, counterLabel, incrementButton])
@@ -318,7 +296,6 @@ final class AppKitViewController: NSViewController {
     }
     
     private func setupCounterControls() {
-        // Counter label
         counterLabel.stringValue = "0"
         counterLabel.isEditable = false
         counterLabel.isBordered = false
@@ -330,14 +307,12 @@ final class AppKitViewController: NSViewController {
         counterLabel.drawsBackground = false
         counterLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 80).isActive = true
         
-        // Decrement button
         decrementButton.image = NSImage(systemSymbolName: "minus.circle.fill", accessibilityDescription: "Decrement")
         decrementButton.bezelStyle = .regularSquare
         decrementButton.isBordered = false
         decrementButton.contentTintColor = .systemRed
         decrementButton.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 24, weight: .regular)
         
-        // Increment button
         incrementButton.image = NSImage(systemSymbolName: "plus.circle.fill", accessibilityDescription: "Increment")
         incrementButton.bezelStyle = .regularSquare
         incrementButton.isBordered = false
@@ -345,14 +320,8 @@ final class AppKitViewController: NSViewController {
         incrementButton.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 24, weight: .regular)
     }
     
-    private func setupEnabledCheckbox() {
-        enabledCheckbox.font = .systemFont(ofSize: 13)
-    }
-    
     private func setupColorPopup() {
         colorPopupButton.removeAllItems()
-        let colors = [("Blue", NSColor.systemBlue), ("Red", NSColor.systemRed), 
-                     ("Green", NSColor.systemGreen), ("Yellow", NSColor.systemYellow)]
         for (name, color) in colors {
             colorPopupButton.addItem(withTitle: name)
             if let item = colorPopupButton.lastItem {
@@ -367,7 +336,6 @@ final class AppKitViewController: NSViewController {
     }
     
     private func setupSliderControls() {
-        // Slider value label
         sliderValueLabel.stringValue = "50%"
         sliderValueLabel.isEditable = false
         sliderValueLabel.isBordered = false
@@ -376,7 +344,6 @@ final class AppKitViewController: NSViewController {
         sliderValueLabel.alignment = .right
         sliderValueLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 45).isActive = true
         
-        // Slider
         slider.sliderType = .linear
         slider.minValue = 0
         slider.maxValue = 100
@@ -406,48 +373,22 @@ final class AppKitViewController: NSViewController {
     override func viewWillLayout() {
         super.viewWillLayout()
         
-        guard let model = dataModel else { return }
+        messageTextField.stringValue = dataModel.message
+        counterLabel.stringValue = "\(dataModel.counter)"
+        enabledCheckbox.state = dataModel.isEnabled ? .on : .off
         
-        // This is where the magic happens!
-        // AppKit tracks these property accesses and re-calls this method when they change
+        colorPopupButton.selectItem(withTitle: dataModel.selectedColor)
+        sliderValueLabel.stringValue = "\(Int(dataModel.sliderValue))%"
+        slider.doubleValue = dataModel.sliderValue
         
-        // Update all UI elements to match the model
-        messageTextField.stringValue = model.message
-        counterLabel.stringValue = "\(model.counter)"
-        enabledCheckbox.state = model.isEnabled ? .on : .off
-        
-        if let index = colorPopupButton.itemTitles.firstIndex(of: model.selectedColor) {
-            colorPopupButton.selectItem(at: index)
-        }
-        
-        sliderValueLabel.stringValue = "\(Int(model.sliderValue))%"
-        slider.doubleValue = model.sliderValue
-        
-        // Update background color based on selection
-        let backgroundColor: NSColor
-        switch model.selectedColor {
-        case "Blue":
-            backgroundColor = NSColor.systemBlue.withAlphaComponent(0.05)
-        case "Red":
-            backgroundColor = NSColor.systemRed.withAlphaComponent(0.05)
-        case "Green":
-            backgroundColor = NSColor.systemGreen.withAlphaComponent(0.05)
-        case "Yellow":
-            backgroundColor = NSColor.systemYellow.withAlphaComponent(0.05)
-        default:
-            backgroundColor = NSColor.controlBackgroundColor
-        }
+        let selectedColor = colors.first { $0.name == dataModel.selectedColor }?.color
+        let backgroundColor = selectedColor?.withAlphaComponent(0.05) ?? .controlBackgroundColor
         
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.3
             view.animator().layer?.backgroundColor = backgroundColor.cgColor
         }
         
-        // Update the indicator
-        updateIndicator.stringValue = "Last update: Just now"
-        lastUpdateTime = Date()
-        
-        // Animate the update indicator
         updateIndicator.alphaValue = 1.0
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = 0.5
@@ -455,54 +396,44 @@ final class AppKitViewController: NSViewController {
         })
     }
     
-    // MARK: - Actions
-    
     @objc private func decrementCounter() {
-        dataModel?.decrementCounter()
+        dataModel.decrementCounter()
     }
     
     @objc private func incrementCounter() {
-        dataModel?.incrementCounter()
+        dataModel.incrementCounter()
     }
     
     @objc private func colorChanged(_ sender: NSPopUpButton) {
         if let selectedTitle = sender.selectedItem?.title {
-            dataModel?.selectedColor = selectedTitle
+            dataModel.selectedColor = selectedTitle
         }
     }
     
     @objc private func sliderChanged(_ sender: NSSlider) {
-        dataModel?.sliderValue = sender.doubleValue
+        dataModel.sliderValue = sender.doubleValue
     }
     
     @objc private func resetAll() {
-        dataModel?.reset()
+        dataModel.reset()
     }
     
     @objc private func messageChanged(_ sender: NSTextField) {
-        dataModel?.message = sender.stringValue
+        dataModel.message = sender.stringValue
     }
     
     @objc private func enabledChanged(_ sender: NSButton) {
-        dataModel?.isEnabled = sender.state == .on
+        dataModel.isEnabled = sender.state == .on
     }
 }
-
-// MARK: - NSTextFieldDelegate
 
 extension AppKitViewController: NSTextFieldDelegate {
-    nonisolated func controlTextDidChange(_ obj: Notification) {
-        Task { @MainActor in
-            if let textField = obj.object as? NSTextField {
-                dataModel?.message = textField.stringValue
-            }
-        }
+    func controlTextDidChange(_ notification: Notification) {
+        dataModel.message = messageTextField.stringValue
     }
 }
 
-// MARK: - Helper Extensions
-
-extension NSView {
+private extension NSView {
     func snapshot() -> NSImage? {
         guard let bitmapRep = bitmapImageRepForCachingDisplay(in: bounds) else { return nil }
         cacheDisplay(in: bounds, to: bitmapRep)
@@ -511,8 +442,6 @@ extension NSView {
         return image
     }
 }
-
-// MARK: - Window Controller
 
 @MainActor
 final class AppKitWindowController: NSWindowController {
@@ -537,11 +466,8 @@ final class AppKitWindowController: NSWindowController {
         
         self.init(window: window)
         
-        let viewController = AppKitViewController()
-        viewController.setDataModel(dataModel)
-        window.contentViewController = viewController
+        window.contentViewController = AppKitViewController(dataModel: dataModel)
         
-        // Ensure the window content is visible
         window.layoutIfNeeded()
     }
 }

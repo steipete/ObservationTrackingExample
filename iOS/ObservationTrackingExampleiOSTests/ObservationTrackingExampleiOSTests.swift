@@ -35,6 +35,11 @@ struct SharedDataModeliOSTests {
     window.layoutIfNeeded()
 
     let stack = try #require(root.view.subviews.compactMap { $0 as? UIStackView }.first)
+    let child = try #require(root.children.first { $0 is UIKitDemoViewController })
+    let model = try #require(root.traitCollection.appModel)
+    #expect(child.traitCollection.appModel === model)
+    let titles = stack.arrangedSubviews.flatMap { $0.subviews.compactMap { $0 as? UILabel } }
+    #expect(titles.compactMap(\.text) == ["UIKit View", "SwiftUI View"])
     let divider = try #require(root.view.subviews.first { $0.backgroundColor == .separator })
     for width in [UIUserInterfaceSizeClass.regular, .compact, .regular] {
         root.traitOverrides.horizontalSizeClass = width
@@ -42,6 +47,9 @@ struct SharedDataModeliOSTests {
         root.view.layoutIfNeeded()
 
         try #require(stack.frame.minY >= 80)
+        for title in titles {
+            #expect(abs(title.frame.height - title.intrinsicContentSize.height) < 1)
+        }
         let sideBySide = width == .regular
         #expect(stack.axis == (sideBySide ? .horizontal : .vertical))
         #expect(divider.frame.width == (sideBySide ? 1 : stack.frame.width))

@@ -1,13 +1,4 @@
-//
-//  ObservationTrackingExampleApp.swift
-//  ObservationTrackingExample
-//
-//  Created by Peter Steinberger on 10.06.25.
-//
-
 import SwiftUI
-import AppKit
-import Observation
 
 @main
 struct ObservationTrackingExampleApp: App {
@@ -16,16 +7,11 @@ struct ObservationTrackingExampleApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(appState: appState)
-                .onAppear {
-                    // Open AppKit window as soon as SwiftUI window appears
-                    appState.openAppKitWindow()
-                }
+                .onAppear(perform: appState.openAppKitWindow)
         }
     }
 }
 
-// Shared app state that manages both windows
-@Observable
 @MainActor
 final class AppState: Sendable {
     let dataModel = SharedDataModel()

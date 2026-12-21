@@ -1,151 +1,69 @@
-//
-//  RootViewController.swift
-//  ObservationTrackingExample
-//
-//  Root view controller that displays UIKit and SwiftUI views side by side
-//
-
-import UIKit
 import SwiftUI
-import Observation
+import UIKit
 
-class RootViewController: UIViewController {
-    
-    // MARK: - Properties
-    
-    private let model = AppModel()
-    private var uikitViewController: UIKitDemoViewController!
-    private var swiftUIHostingController: UIViewController!
-    
-    // Container views
+final class RootViewController: UIViewController {
+    private let model = SharedDataModel()
     private let containerStackView = UIStackView()
-    private let uikitContainerView = UIView()
-    private let swiftUIContainerView = UIView()
-    
-    // Labels
-    private let uikitLabel = UILabel()
-    private let swiftUILabel = UILabel()
     private let separator = UIView()
     private var separatorConstraints: [NSLayoutConstraint] = []
-    
-    // MARK: - Lifecycle
-    
+
     override func viewDidLoad() {
         super.viewDidLoad()
-        
-        setupViews()
-        setupConstraints()
-        setupChildControllers()
-        updatePaneLayout()
-    }
-
-    private func setupViews() {
         view.backgroundColor = .systemBackground
         title = "Observation Tracking Demo"
-        
-        // Configure stack view
+        traitOverrides.appModel = model
+
         containerStackView.distribution = .fillEqually
-        containerStackView.spacing = 0
         containerStackView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(containerStackView)
-        
-        // Configure container views
-        uikitContainerView.backgroundColor = .systemBackground
-        swiftUIContainerView.backgroundColor = .systemBackground
-        
-        // Add separator line between views
         separator.backgroundColor = .separator
         separator.translatesAutoresizingMaskIntoConstraints = false
-        
-        // Configure labels
-        uikitLabel.text = "UIKit View"
-        uikitLabel.font = .preferredFont(forTextStyle: .headline)
-        uikitLabel.textColor = .systemBlue
-        uikitLabel.textAlignment = .center
-        uikitLabel.translatesAutoresizingMaskIntoConstraints = false
-        
-        swiftUILabel.text = "SwiftUI View"
-        swiftUILabel.font = .preferredFont(forTextStyle: .headline)
-        swiftUILabel.textColor = .systemGreen
-        swiftUILabel.textAlignment = .center
-        swiftUILabel.translatesAutoresizingMaskIntoConstraints = false
-        
-        // Add labels to container views
-        uikitContainerView.addSubview(uikitLabel)
-        swiftUIContainerView.addSubview(swiftUILabel)
-        
-        // Add container views to stack
-        containerStackView.addArrangedSubview(uikitContainerView)
-        containerStackView.addArrangedSubview(swiftUIContainerView)
-        
         view.addSubview(separator)
-    }
-    
-    private func setupConstraints() {
+
         NSLayoutConstraint.activate([
-            // Container stack view
             containerStackView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             containerStackView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             containerStackView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             containerStackView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
-            
-            // UIKit label
-            uikitLabel.topAnchor.constraint(equalTo: uikitContainerView.topAnchor, constant: 16),
-            uikitLabel.leadingAnchor.constraint(equalTo: uikitContainerView.leadingAnchor, constant: 16),
-            uikitLabel.trailingAnchor.constraint(equalTo: uikitContainerView.trailingAnchor, constant: -16),
-            
-            // SwiftUI label
-            swiftUILabel.topAnchor.constraint(equalTo: swiftUIContainerView.topAnchor, constant: 16),
-            swiftUILabel.leadingAnchor.constraint(equalTo: swiftUIContainerView.leadingAnchor, constant: 16),
-            swiftUILabel.trailingAnchor.constraint(equalTo: swiftUIContainerView.trailingAnchor, constant: -16)
         ])
+
+        addPane(UIKitDemoViewController(), title: "UIKit View", color: .systemBlue)
+        let swiftUI = SwiftUIDemoView().environment(\.appModel, model)
+        addPane(UIHostingController(rootView: swiftUI), title: "SwiftUI View", color: .systemGreen)
+        updatePaneLayout()
     }
-    
-    private func setupChildControllers() {
-        // Set app model in trait overrides for this controller
-        traitOverrides.appModel = model
-        
-        // Create UIKit view controller
-        uikitViewController = UIKitDemoViewController()
-        
-        // Pass the app model through traits
-        uikitViewController.traitOverrides.appModel = model
-        
-        addChild(uikitViewController)
-        uikitContainerView.addSubview(uikitViewController.view)
-        uikitViewController.view.translatesAutoresizingMaskIntoConstraints = false
-        
+
+    private func addPane(_ child: UIViewController, title: String, color: UIColor) {
+        let pane = UIView()
+        pane.backgroundColor = .systemBackground
+        containerStackView.addArrangedSubview(pane)
+
+        let label = UILabel()
+        label.text = title
+        label.font = .preferredFont(forTextStyle: .headline)
+        label.textColor = color
+        label.textAlignment = .center
+        // Give the scroll view all extra space, even after resizing a hosted SwiftUI view.
+        label.setContentHuggingPriority(.required, for: .vertical)
+        label.setContentCompressionResistancePriority(.required, for: .vertical)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        pane.addSubview(label)
+
+        addChild(child)
+        child.view.translatesAutoresizingMaskIntoConstraints = false
+        pane.addSubview(child.view)
         NSLayoutConstraint.activate([
-            uikitViewController.view.topAnchor.constraint(equalTo: uikitLabel.bottomAnchor, constant: 8),
-            uikitViewController.view.leadingAnchor.constraint(equalTo: uikitContainerView.leadingAnchor),
-            uikitViewController.view.trailingAnchor.constraint(equalTo: uikitContainerView.trailingAnchor),
-            uikitViewController.view.bottomAnchor.constraint(equalTo: uikitContainerView.bottomAnchor)
+            label.topAnchor.constraint(equalTo: pane.topAnchor, constant: 16),
+            label.leadingAnchor.constraint(equalTo: pane.leadingAnchor, constant: 16),
+            label.trailingAnchor.constraint(equalTo: pane.trailingAnchor, constant: -16),
+            child.view.topAnchor.constraint(equalTo: label.bottomAnchor, constant: 8),
+            child.view.leadingAnchor.constraint(equalTo: pane.leadingAnchor),
+            child.view.trailingAnchor.constraint(equalTo: pane.trailingAnchor),
+            child.view.bottomAnchor.constraint(equalTo: pane.bottomAnchor),
         ])
-        
-        uikitViewController.didMove(toParent: self)
-        
-        // Create SwiftUI hosting controller
-        let swiftUIView = SwiftUIDemoView()
-            .appModel(model)
-        swiftUIHostingController = UIHostingController(rootView: swiftUIView)
-        
-        // Pass the app model through traits to SwiftUI host
-        swiftUIHostingController.traitOverrides.appModel = model
-        
-        addChild(swiftUIHostingController)
-        swiftUIContainerView.addSubview(swiftUIHostingController.view)
-        swiftUIHostingController.view.translatesAutoresizingMaskIntoConstraints = false
-        
-        NSLayoutConstraint.activate([
-            swiftUIHostingController.view.topAnchor.constraint(equalTo: swiftUILabel.bottomAnchor, constant: 8),
-            swiftUIHostingController.view.leadingAnchor.constraint(equalTo: swiftUIContainerView.leadingAnchor),
-            swiftUIHostingController.view.trailingAnchor.constraint(equalTo: swiftUIContainerView.trailingAnchor),
-            swiftUIHostingController.view.bottomAnchor.constraint(equalTo: swiftUIContainerView.bottomAnchor)
-        ])
-        
-        swiftUIHostingController.didMove(toParent: self)
+        child.didMove(toParent: self)
     }
-    
+
     private func updatePaneLayout() {
         let sideBySide = traitCollection.horizontalSizeClass == .regular && traitCollection.verticalSizeClass == .regular
         let axis: NSLayoutConstraint.Axis = sideBySide ? .horizontal : .vertical
@@ -172,8 +90,6 @@ class RootViewController: UIViewController {
         NSLayoutConstraint.activate(separatorConstraints)
     }
 
-    // MARK: - Theme Observation
-    
     @available(iOS 26.0, *)
     override func updateProperties() {
         super.updateProperties()
@@ -190,7 +106,6 @@ class RootViewController: UIViewController {
     }
 
     private func applyTheme() {
-        // Apply theme when it changes
-        view.window?.overrideUserInterfaceStyle = model.sharedData.theme.userInterfaceStyle
+        view.window?.overrideUserInterfaceStyle = model.theme.userInterfaceStyle
     }
 }

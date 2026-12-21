@@ -1,10 +1,3 @@
-//
-//  ContentView.swift
-//  ObservationTrackingExample
-//
-//  Created by Peter Steinberger on 10.06.25.
-//
-
 import SwiftUI
 
 struct ContentView: View {
@@ -17,13 +10,8 @@ struct ContentView: View {
         self.dataModel = appState.dataModel
     }
     
-    func openAppKitWindow() {
-        appState.openAppKitWindow()
-    }
-    
     var body: some View {
         ZStack {
-            // Background gradient
             LinearGradient(
                 colors: [Color.blue.opacity(0.05), Color.purple.opacity(0.05)],
                 startPoint: .topLeading,
@@ -32,7 +20,6 @@ struct ContentView: View {
             .ignoresSafeArea()
             
             VStack(spacing: 0) {
-                // Header
                 VStack(spacing: 8) {
                     HStack {
                         Image(systemName: "swift")
@@ -71,7 +58,6 @@ struct ContentView: View {
                 
                 ScrollView {
                     VStack(spacing: 20) {
-                        // Interactive Controls
                         GroupBox {
                             VStack(alignment: .leading, spacing: 16) {
                                 Label("Text Input", systemImage: "text.cursor")
@@ -90,7 +76,7 @@ struct ContentView: View {
                                 Label("Counter Control", systemImage: "number.circle")
                                     .font(.headline)
                                 HStack(spacing: 20) {
-                                    Button(action: { dataModel.decrementCounter() }) {
+                                    Button(action: dataModel.decrementCounter) {
                                         Image(systemName: "minus.circle.fill")
                                             .font(.title)
                                     }
@@ -104,7 +90,7 @@ struct ContentView: View {
                                         .background(Color.blue.opacity(0.1))
                                         .cornerRadius(10)
                                     
-                                    Button(action: { dataModel.incrementCounter() }) {
+                                    Button(action: dataModel.incrementCounter) {
                                         Image(systemName: "plus.circle.fill")
                                             .font(.title)
                                     }
@@ -165,14 +151,14 @@ struct ContentView: View {
                         }
                         
                         HStack(spacing: 12) {
-                            Button(action: { dataModel.reset() }) {
+                            Button(action: dataModel.reset) {
                                 Label("Reset All Values", systemImage: "arrow.counterclockwise.circle.fill")
                                     .frame(maxWidth: .infinity)
                             }
                             .buttonStyle(.borderedProminent)
                             .controlSize(.large)
                             
-                            Button(action: { openAppKitWindow() }) {
+                            Button(action: appState.openAppKitWindow) {
                                 Label("Open AppKit Window", systemImage: "macwindow.badge.plus")
                                     .frame(maxWidth: .infinity)
                             }
@@ -183,7 +169,6 @@ struct ContentView: View {
                     .padding()
                 }
                 
-                // Footer
                 HStack {
                     Image(systemName: "arrow.left.arrow.right.circle.fill")
                         .foregroundColor(.blue)
@@ -200,7 +185,7 @@ struct ContentView: View {
     }
 }
 
-struct ExplanationView: View {
+private struct ExplanationView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("What is @Observable?")
