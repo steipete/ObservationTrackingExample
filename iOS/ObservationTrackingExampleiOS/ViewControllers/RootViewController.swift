@@ -25,6 +25,8 @@ class RootViewController: UIViewController {
     // Labels
     private let uikitLabel = UILabel()
     private let swiftUILabel = UILabel()
+    private let separator = UIView()
+    private var separatorConstraints: [NSLayoutConstraint] = []
     
     // MARK: - Lifecycle
     
@@ -34,20 +36,9 @@ class RootViewController: UIViewController {
         setupViews()
         setupConstraints()
         setupChildControllers()
-        updateLayoutForTraitCollection()
+        updatePaneLayout()
     }
-    
-    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
-        super.viewWillTransition(to: size, with: coordinator)
-        
-        coordinator.animate(alongsideTransition: { _ in
-            self.updateLayoutForTraitCollection()
-        })
-    }
-    
-    
-    // MARK: - Setup
-    
+
     private func setupViews() {
         view.backgroundColor = .systemBackground
         title = "Observation Tracking Demo"
@@ -63,7 +54,6 @@ class RootViewController: UIViewController {
         swiftUIContainerView.backgroundColor = .systemBackground
         
         // Add separator line between views
-        let separator = UIView()
         separator.backgroundColor = .separator
         separator.translatesAutoresizingMaskIntoConstraints = false
         
@@ -88,16 +78,7 @@ class RootViewController: UIViewController {
         containerStackView.addArrangedSubview(uikitContainerView)
         containerStackView.addArrangedSubview(swiftUIContainerView)
         
-        // Add separator (positioned manually)
         view.addSubview(separator)
-        
-        // Setup separator constraints based on orientation
-        NSLayoutConstraint.activate([
-            separator.widthAnchor.constraint(equalToConstant: 1),
-            separator.heightAnchor.constraint(equalToConstant: 1),
-            separator.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            separator.centerYAnchor.constraint(equalTo: view.centerYAnchor)
-        ])
     }
     
     private func setupConstraints() {
@@ -165,41 +146,32 @@ class RootViewController: UIViewController {
         swiftUIHostingController.didMove(toParent: self)
     }
     
-    private func updateLayoutForTraitCollection() {
-        // Update stack view axis based on size class
-        if traitCollection.horizontalSizeClass == .regular && traitCollection.verticalSizeClass == .regular {
-            // iPad - side by side
-            containerStackView.axis = .horizontal
-            
-            // Update separator for horizontal layout
-            if let separator = view.subviews.first(where: { $0 != containerStackView }) {
-                NSLayoutConstraint.deactivate(separator.constraints)
-                separator.translatesAutoresizingMaskIntoConstraints = false
-                NSLayoutConstraint.activate([
-                    separator.widthAnchor.constraint(equalToConstant: 1),
-                    separator.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-                    separator.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
-                    separator.centerXAnchor.constraint(equalTo: view.centerXAnchor)
-                ])
-            }
+    private func updatePaneLayout() {
+        let sideBySide = traitCollection.horizontalSizeClass == .regular && traitCollection.verticalSizeClass == .regular
+        let axis: NSLayoutConstraint.Axis = sideBySide ? .horizontal : .vertical
+        guard separatorConstraints.isEmpty || containerStackView.axis != axis else { return }
+
+        // The root view owns the pins between the separator and the stack.
+        NSLayoutConstraint.deactivate(separatorConstraints)
+        containerStackView.axis = axis
+        if sideBySide {
+            separatorConstraints = [
+                separator.widthAnchor.constraint(equalToConstant: 1),
+                separator.topAnchor.constraint(equalTo: containerStackView.topAnchor),
+                separator.bottomAnchor.constraint(equalTo: containerStackView.bottomAnchor),
+                separator.centerXAnchor.constraint(equalTo: containerStackView.centerXAnchor),
+            ]
         } else {
-            // iPhone - stacked
-            containerStackView.axis = .vertical
-            
-            // Update separator for vertical layout
-            if let separator = view.subviews.first(where: { $0 != containerStackView }) {
-                NSLayoutConstraint.deactivate(separator.constraints)
-                separator.translatesAutoresizingMaskIntoConstraints = false
-                NSLayoutConstraint.activate([
-                    separator.heightAnchor.constraint(equalToConstant: 1),
-                    separator.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                    separator.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-                    separator.centerYAnchor.constraint(equalTo: view.centerYAnchor)
-                ])
-            }
+            separatorConstraints = [
+                separator.heightAnchor.constraint(equalToConstant: 1),
+                separator.leadingAnchor.constraint(equalTo: containerStackView.leadingAnchor),
+                separator.trailingAnchor.constraint(equalTo: containerStackView.trailingAnchor),
+                separator.centerYAnchor.constraint(equalTo: containerStackView.centerYAnchor),
+            ]
         }
+        NSLayoutConstraint.activate(separatorConstraints)
     }
-    
+
     // MARK: - Theme Observation
     
     @available(iOS 26.0, *)
@@ -210,6 +182,7 @@ class RootViewController: UIViewController {
 
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
+        updatePaneLayout()
         if #available(iOS 26.0, *) {
             return
         }

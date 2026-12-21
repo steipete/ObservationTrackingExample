@@ -8,7 +8,7 @@ This example shows how the new observation tracking features in iOS 18 and macOS
 
 The project includes:
 - **macOS Example**: SwiftUI + AppKit windows that sync data automatically
-- **iOS Example**: UIKit split view controller with automatic observation tracking and custom traits
+- **iOS Example**: UIKit and SwiftUI panes with automatic observation tracking and custom traits
 
 ## Key Features
 
@@ -114,7 +114,7 @@ That's it! UIKit/AppKit now tracks these property accesses and recalls the metho
 - **Slider values** that sync in real-time
 
 ### iOS Example
-- **Split view controller** with master-detail pattern
+- **Adaptive layout** with equal panes side by side when both size classes are regular and stacked otherwise. The divider follows the stack inside the safe area.
 - **Custom traits** for passing observable objects through view hierarchy
 - **Theme switching** (Light/Dark/Auto) that applies app-wide
 - **Async data loading** with proper UI feedback
