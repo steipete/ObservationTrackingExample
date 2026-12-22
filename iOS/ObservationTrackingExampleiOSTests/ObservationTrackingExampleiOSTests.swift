@@ -13,6 +13,37 @@ import Testing
 @MainActor
 struct SharedDataModeliOSTests {
     @Test
+    func cancelledLoadPreservesEdits() async throws {
+        let model = SharedDataModel()
+        model.text = "Edited"
+        model.incrementCounter()
+        let load = Task { await model.loadData() }
+        let deadline = ContinuousClock.now + .seconds(1)
+        while !model.isLoading, ContinuousClock.now < deadline {
+            await Task.yield()
+        }
+        try #require(model.isLoading)
+        load.cancel()
+        await load.value
+
+        #expect(model.text == "Edited")
+        #expect(model.counter == 1)
+        #expect(!model.isLoading)
+    }
+
+    @Test
+    func simultaneousLoadsUpdateOnce() async {
+        let model = SharedDataModel()
+        async let first: Void = model.loadData()
+        async let second: Void = model.loadData()
+        _ = await (first, second)
+
+        #expect(model.counter == 1)
+        #expect(model.text.hasPrefix("Data loaded at "))
+        #expect(!model.isLoading)
+    }
+
+    @Test
     func defaults() {
         let model = SharedDataModel()
         #expect(model.text == "Hello from iOS!")
@@ -24,14 +55,19 @@ struct SharedDataModeliOSTests {
 @MainActor
 @Test func dividerFollowsTheStackAcrossSizeClasses() throws {
     let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-    let window = UIWindow(windowScene: scene)
-    let root = RootViewController()
+    let window = try #require(scene.keyWindow)
+    let navigation = try #require(window.rootViewController as? UINavigationController)
+    let root = try #require(navigation.topViewController as? RootViewController)
+    let traits = root.traitOverrides
+    let insets = root.additionalSafeAreaInsets
+    defer {
+        root.traitOverrides = traits
+        root.additionalSafeAreaInsets = insets
+        window.layoutIfNeeded()
+    }
     root.traitOverrides.horizontalSizeClass = .regular
     root.traitOverrides.verticalSizeClass = .regular
     root.additionalSafeAreaInsets.top = 80
-    window.rootViewController = root
-    window.isHidden = false
-    defer { window.isHidden = true }
     window.layoutIfNeeded()
 
     let stack = try #require(root.view.subviews.compactMap { $0 as? UIStackView }.first)

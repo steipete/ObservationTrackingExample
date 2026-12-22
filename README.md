@@ -4,7 +4,7 @@ Edit the same observable model from SwiftUI and AppKit on macOS or from SwiftUI 
 
 ## Build and test
 
-Use Xcode 26 or later with the iOS 26 SDK for `updateProperties()`. The deployment targets are macOS 15.5 and iOS 18. Both examples live in one workspace and use only Apple frameworks. Select your own signing team for local development.
+Use Xcode 26 or later with the iOS 26 SDK for `updateProperties()`. The deployment targets are macOS 15.5 and iOS 18. Both examples use Swift 6 language mode, live in one workspace and use only Apple frameworks. Select your own signing team for local development.
 
 ```sh
 xcodebuild -workspace ObservationTrackingExample.xcworkspace \
@@ -36,7 +36,7 @@ traitOverrides.appModel = model
 let swiftUI = SwiftUIDemoView().environment(\.appModel, model)
 ```
 
-The UIKit child reads `traitCollection.appModel` and the SwiftUI view reads `@Environment(\.appModel)`. Change the theme or tap **Load Data** to see both panes respond to a single change.
+The UIKit child reads `traitCollection.appModel` and the SwiftUI view reads `@Environment(\.appModel)`. Change the theme or tap **Load Data** to see both panes respond to a single change. The model accepts one simulated load at a time. Cancelling a load leaves the text and counter unchanged.
 
 ## License
 
