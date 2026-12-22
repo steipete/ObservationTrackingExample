@@ -13,6 +13,37 @@ import Testing
 @MainActor
 struct SharedDataModeliOSTests {
     @Test
+    func cancelledLoadPreservesEdits() async throws {
+        let model = SharedDataModel()
+        model.text = "Edited"
+        model.incrementCounter()
+        let load = Task { await model.loadData() }
+        let deadline = ContinuousClock.now + .seconds(1)
+        while !model.isLoading, ContinuousClock.now < deadline {
+            await Task.yield()
+        }
+        try #require(model.isLoading)
+        load.cancel()
+        await load.value
+
+        #expect(model.text == "Edited")
+        #expect(model.counter == 1)
+        #expect(!model.isLoading)
+    }
+
+    @Test
+    func simultaneousLoadsUpdateOnce() async {
+        let model = SharedDataModel()
+        async let first: Void = model.loadData()
+        async let second: Void = model.loadData()
+        _ = await (first, second)
+
+        #expect(model.counter == 1)
+        #expect(model.text.hasPrefix("Data loaded at "))
+        #expect(!model.isLoading)
+    }
+
+    @Test
     func defaults() {
         let model = SharedDataModel()
         #expect(model.text == "Hello from iOS!")

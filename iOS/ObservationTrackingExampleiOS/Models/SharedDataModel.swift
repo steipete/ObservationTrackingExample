@@ -6,7 +6,7 @@ import UIKit
 final class SharedDataModel {
     var text = "Hello from iOS!"
     var counter = 0
-    var isLoading = false
+    private(set) var isLoading = false
     var theme: Theme = .light
 
     enum Theme: String, CaseIterable {
@@ -32,11 +32,17 @@ final class SharedDataModel {
     }
 
     func loadData() async {
+        guard !isLoading, !Task.isCancelled else { return }
         isLoading = true
         defer { isLoading = false }
 
         // Simulate a network request.
-        try? await Task.sleep(for: .seconds(2))
+        do {
+            try await Task.sleep(for: .seconds(2))
+        } catch {
+            return
+        }
+        guard !Task.isCancelled else { return }
         text = "Data loaded at \(Date().formatted())"
         incrementCounter()
     }
